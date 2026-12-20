@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>日淘闲鱼利润计算器</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --text: #1c1e21;
+      --sub: #6b7280;
+      --border: #e5e7eb;
+      --accent: #ffda00;      /* 闲鱼黄 */
+      --accent-dark: #1f2937;
+      --profit: #059669;
+      --profit-bg: #ecfdf5;
+      --loss: #dc2626;
+      --loss-bg: #fef2f2;
+      --neutral-bg: #f3f4f6;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      padding: 16px 14px 40px;
+    }
+
+    /* 顶部小程序导航风格 */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding: 4px 2px;
+    }
+
+    .title-group h1 {
+      font-size: 20px;
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .title-group p {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--sub);
+    }
+
+    .reset-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--sub);
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .reset-btn:active {
+      transform: scale(0.96);
+      background: #eee;
+    }
+
+    /* 结果看板卡片 */
+    .result-card {
+      background: var(--accent-dark);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(17, 24, 39, 0.12);
+    }
+
+    .result-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .result-label {
+      font-size: 13px;
+      color: #9ca3af;
+    }
+
+    .status-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e5e7eb;
+    }
+
+    .status-badge.profit {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+    }
+
+    .status-badge.loss {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+    }
+
+    .net-profit {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      margin: 2px 0 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .net-profit.profit { color: #34d399; }
+    .net-profit.loss { color: #f87171; }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .metric-item .m-label {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-bottom: 4px;
+    }
+
+    .metric-item .m-val {
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-item .m-val.fee-highlight {
+      color: var(--accent);
+    }
+
+    /* 通用卡片 */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* 日元开关 */
+    .jpy-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--sub);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .jpy-toggle input {
+      accent-color: var(--accent-dark);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+    }
+
+    .rate-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      color: var(--sub);
+    }
+
+    .rate-bar.show {
+      display: flex;
+    }
+
+    .rate-bar input {
+      width: 82px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 13px;
+      text-align: right;
+      background: #fff;
+      font-weight: 600;
+    }
+
+    /* 表单输入项 */
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: #374151;
+    }
+
+    .field-hint {
+      font-size: 11px;
+      color: var(--sub);
+      font-weight: 400;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .currency-tag {
+      position: absolute;
+      left: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--sub);
+      pointer-events: none;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px 0 32px;
+      font-size: 16px;
+      font-weight: 600;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: #f9fafb;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .input-wrap input.text-input {
+      padding-left: 12px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .input-wrap input:focus {
+      border-color: var(--accent-dark);
+      background: #fff;
+    }
+
+    .input-wrap input.sell-input {
+      background: #fffdf0;
+      border-color: #f5d000;
+    }
+
+    .input-wrap input.sell-input:focus {
+      border-color: #d97706;
+      background: #fff;
+    }
+
+    /* 手续费自动预览条 */
+    .auto-fee-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fffbeb;
+      border: 1px dashed #fcd34d;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+
+    .auto-fee-bar span:first-child {
+      color: #92400e;
+    }
+
+    .auto-fee-bar strong {
+      color: #b45309;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 操作按钮 */
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn {
+      height: 44px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #111827;
+    }
+
+    .btn-secondary {
+      background: #f3f4f6;
+      color: #374151;
+    }
+
+    /* 历史记录账本 */
+    .history-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f9fafb;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .h-left {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .h-name {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .h-meta {
+      font-size: 11px;
+      color: var(--sub);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .h-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .h-profit {
+      font-size: 16px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .h-profit.profit { color: var(--profit); }
+    .h-profit.loss { color: var(--loss); }
+
+    .h-del {
+      margin-top: 4px;
+      background: none;
+      border: none;
+      color: #9ca3af;
+      font-size: 11px;
+      padding: 2px 4px;
+      cursor: pointer;
+    }
+
+    .h-del:hover { color: var(--loss); }
+
+    .empty-state {
+      text-align: center;
+      padding: 22px 0;
+      font-size: 13px;
+      color: #9ca3af;
+    }
+
+    .clear-all {
+      background: none;
+      border: none;
+      color: #9ca3af;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(17, 24, 39, 0.9);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.25s;
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="title-group">
+        <h1>日淘闲鱼利润算账</h1>
+        <p>自动扣除 0.6% 闲鱼软件服务费</p>
+      </div>
+      <button class="reset-btn" id="resetBtn">清空输入</button>
+    </div>
+
+    <!-- 核心结果展示 -->
+    <div class="result-card">
+      <div class="result-top">
+        <span class="result-label">预计净利润 (元)</span>
+        <span class="status-badge" id="statusBadge">待输入</span>
+      </div>
+      <div class="net-profit" id="netProfit">¥ 0.00</div>
+      <div class="metrics-grid">
+        <div class="metric-item">
+          <div class="m-label">总成本 (含手续费)</div>
+          <div class="m-val" id="totalCost">¥ 0.00</div>
+        </div>
+        <div class="metric-item">
+          <div class="m-label">闲鱼手续费 (0.6%)</div>
+          <div class="m-val fee-highlight" id="xianyuFeeTop">¥ 0.00</div>
+        </div>
+        <div class="metric-item">
+          <div class="m-label">成本利润率</div>
+          <div class="m-val" id="profitMargin">0.0%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 输入区 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">费用明细输入</span>
+        <label class="jpy-toggle">
+          <input type="checkbox" id="jpyMode" />
+          日淘按日元输入
+        </label>
+      </div>
+
+      <div class="rate-bar" id="rateBar">
+        <span>日元汇率（100 JPY ≈ 人民币）</span>
+        <input type="number" id="jpyRate" value="4.70" step="0.01" inputmode="decimal" />
+      </div>
+
+      <div class="field">
+        <label class="field-label">
+          <span>闲鱼漫画售价</span>
+          <span class="field-hint">买家实付标价</span>
+        </label>
+        <div class="input-wrap">
+          <span class="currency-tag">¥</span>
+          <input type="number" id="sellPrice" class="sell-input" placeholder="0.00" step="0.01" min="0" inputmode="decimal" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">
+          <span id="mangaLabel">日淘市集漫画金额</span>
+          <span class="field-hint" id="mangaConverted">人民币</span>
+        </label>
+        <div class="input-wrap">
+          <span class="currency-tag" id="mangaUnit">¥</span>
+          <input type="number" id="mangaCost" placeholder="0.00" step="0.01" min="0" inputmode="decimal" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">
+          <span id="jpShipLabel">日本国内运费</span>
+          <span class="field-hint" id="jpShipConverted">人民币</span>
+        </label>
+        <div class="input-wrap">
+          <span class="currency-tag" id="jpShipUnit">¥</span>
+          <input type="number" id="jpShip" placeholder="0.00" step="0.01" min="0" inputmode="decimal" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">
+          <span>国内寄给买家邮费</span>
+          <span class="field-hint">你发快递的运费</span>
+        </label>
+        <div class="input-wrap">
+          <span class="currency-tag">¥</span>
+          <input type="number" id="cnShip" placeholder="0.00" step="0.01" min="0" inputmode="decimal" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label">
+          <span>国际运费 / 杂费（选填）</span>
+          <span class="field-hint">合箱运费、纸箱等，不填按 0 算</span>
+        </label>
+        <div class="input-wrap">
+          <span class="currency-tag">¥</span>
+          <input type="number" id="intlShip" placeholder="0.00" step="0.01" min="0" inputmode="decimal" />
+        </div>
+      </div>
+
+      <div class="auto-fee-bar">
+        <span>自动计算：闲鱼手续费（售价 × 0.6%）</span>
+        <strong id="xianyuFeeBar">¥ 0.00</strong>
+      </div>
+
+      <div class="field" style="margin-top: 12px;">
+        <div class="input-wrap">
+          <input type="text" id="itemName" class="text-input" placeholder="备注漫画名（选填，例如：东京喰种 日版1-14）" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="saveBtn">记入账本</button>
+        <button class="btn btn-secondary" id="copyBtn">复制明细</button>
+      </div>
+    </div>
+
+    <!-- 本地记账历史 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">已记录账单 (<span id="recordCount">0</span>)</span>
+        <button class="clear-all" id="clearHistoryBtn">清空账本</button>
+      </div>
+      <div class="history-summary">
+        <span>账本累计净利润</span>
+        <strong id="totalHistoryProfit">¥ 0.00</strong>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="empty-state">暂无记录，算完点「记入账本」即可保存</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已保存</div>
+
+  <script>
+    const STORAGE_KEY = 'ritao_xianyu_profit_records_v1';
+
+    const els = {
+      jpyMode: document.getElementById('jpyMode'),
+      rateBar: document.getElementById('rateBar'),
+      jpyRate: document.getElementById('jpyRate'),
+      sellPrice: document.getElementById('sellPrice'),
+      mangaCost: document.getElementById('mangaCost'),
+      jpShip: document.getElementById('jpShip'),
+      cnShip: document.getElementById('cnShip'),
+      intlShip: document.getElementById('intlShip'),
+      itemName: document.getElementById('itemName'),
+      mangaUnit: document.getElementById('mangaUnit'),
+      jpShipUnit: document.getElementById('jpShipUnit'),
+      mangaConverted: document.getElementById('mangaConverted'),
+      jpShipConverted: document.getElementById('jpShipConverted'),
+      netProfit: document.getElementById('netProfit'),
+      statusBadge: document.getElementById('statusBadge'),
+      totalCost: document.getElementById('totalCost'),
+      xianyuFeeTop: document.getElementById('xianyuFeeTop'),
+      xianyuFeeBar: document.getElementById('xianyuFeeBar'),
+      profitMargin: document.getElementById('profitMargin'),
+      resetBtn: document.getElementById('resetBtn'),
+      saveBtn: document.getElementById('saveBtn'),
+      copyBtn: document.getElementById('copyBtn'),
+      clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+      historyList: document.getElementById('historyList'),
+      recordCount: document.getElementById('recordCount'),
+      totalHistoryProfit: document.getElementById('totalHistoryProfit'),
+      toast: document.getElementById('toast')
+    };
+
+    function num(el) {
+      const v = parseFloat(el.value);
+      return Number.isFinite(v) && v >= 0 ? v : 0;
+    }
+
+    function fmt(n) {
+      return n.toFixed(2);
+    }
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => els.toast.classList.remove('show'), 1800);
+    }
+
+    function getCalcData() {
+      const isJpy = els.jpyMode.checked;
+      const ratePer100 = num(els.jpyRate) || 4.7;
+      const multiplier = isJpy ? ratePer100 / 100 : 1;
+
+      const sellPrice = num(els.sellPrice);
+      const mangaRaw = num(els.mangaCost);
+      const jpShipRaw = num(els.jpShip);
+
+      const mangaCny = mangaRaw * multiplier;
+      const jpShipCny = jpShipRaw * multiplier;
+      const cnShip = num(els.cnShip);
+      const intlShip = num(els.intlShip);
+
+      const xianyuFee = sellPrice * 0.006;
+      const baseCost = mangaCny + jpShipCny + cnShip + intlShip;
+      const totalCost = baseCost + xianyuFee;
+      const netProfit = sellPrice - totalCost;
+      const margin = totalCost > 0 ? (netProfit / totalCost) * 100 : 0;
+
+      return {
+        isJpy,
+        sellPrice,
+        mangaCny,
+        jpShipCny,
+        cnShip,
+        intlShip,
+        xianyuFee,
+        totalCost,
+        netProfit,
+        margin
+      };
+    }
+
+    function updateUI() {
+      const d = getCalcData();
+
+      if (d.isJpy) {
+        els.rateBar.classList.add('show');
+        els.mangaUnit.textContent = '円';
+        els.jpShipUnit.textContent = '円';
+        els.mangaConverted.textContent = `≈ ¥${fmt(d.mangaCny)}`;
+        els.jpShipConverted.textContent = `≈ ¥${fmt(d.jpShipCny)}`;
+      } else {
+        els.rateBar.classList.remove('show');
+        els.mangaUnit.textContent = '¥';
+        els.jpShipUnit.textContent = '¥';
+        els.mangaConverted.textContent = '人民币';
+        els.jpShipConverted.textContent = '人民币';
+      }
+
+      els.totalCost.textContent = `¥ ${fmt(d.totalCost)}`;
+      els.xianyuFeeTop.textContent = `¥ ${fmt(d.xianyuFee)}`;
+      els.xianyuFeeBar.textContent = `¥ ${fmt(d.xianyuFee)}`;
+      els.profitMargin.textContent = `${d.margin.toFixed(1)}%`;
+
+      const hasInput = d.sellPrice > 0 || d.totalCost > 0;
+      els.netProfit.className = 'net-profit';
+      els.statusBadge.className = 'status-badge';
+
+      if (!hasInput) {
+        els.netProfit.textContent = '¥ 0.00';
+        els.statusBadge.textContent = '待输入';
+      } else if (d.netProfit > 0.004) {
+        els.netProfit.textContent = `+¥ ${fmt(d.netProfit)}`;
+        els.netProfit.classList.add('profit');
+        els.statusBadge.textContent = '盈利';
+        els.statusBadge.classList.add('profit');
+      } else if (d.netProfit < -0.004) {
+        els.netProfit.textContent = `-¥ ${fmt(Math.abs(d.netProfit))}`;
+        els.netProfit.classList.add('loss');
+        els.statusBadge.textContent = '亏损';
+        els.statusBadge.classList.add('loss');
+      } else {
+        els.netProfit.textContent = '¥ 0.00';
+        els.statusBadge.textContent = '保本';
+      }
+    }
+
+    function loadRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecords(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function renderHistory() {
+      const records = loadRecords();
+      els.recordCount.textContent = records.length;
+
+      const sum = records.reduce((acc, r) => acc + r.netProfit, 0);
+      els.totalHistoryProfit.textContent = `${sum >= 0 ? '+' : '-'}¥ ${fmt(Math.abs(sum))}`;
+      els.totalHistoryProfit.style.color = sum > 0 ? 'var(--profit)' : (sum < 0 ? 'var(--loss)' : 'var(--text)');
+
+      if (!records.length) {
+        els.historyList.innerHTML = '<div class="empty-state">暂无记录，算完点「记入账本」即可保存</div>';
+        return;
+      }
+
+      els.historyList.innerHTML = records.map((r) => {
+        const cls = r.netProfit >= 0 ? 'profit' : 'loss';
+        const sign = r.netProfit >= 0 ? '+' : '-';
+        const extra = r.intlShip > 0 ? ` | 杂费 ¥${fmt(r.intlShip)}` : '';
+        return `
+          <div class="history-item">
+            <div class="h-left">
+              <div class="h-name">${escapeHtml(r.name)}</div>
+              <div class="h-meta">
+                售 ¥${fmt(r.sellPrice)} | 漫 ¥${fmt(r.mangaCny)} | 日运 ¥${fmt(r.jpShipCny)} | 邮 ¥${fmt(r.cnShip)}${extra} | 费 ¥${fmt(r.xianyuFee)}
+              </div>
+            </div>
+            <div class="h-right">
+              <div class="h-profit ${cls}">${sign}¥${fmt(Math.abs(r.netProfit))}</div>
+              <button class="h-del" data-id="${r.id}">删除</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    // 事件绑定
+    [els.sellPrice, els.mangaCost, els.jpShip, els.cnShip, els.intlShip, els.jpyRate].forEach(el => {
+      el.addEventListener('input', updateUI);
+    });
+    els.jpyMode.addEventListener('change', updateUI);
+
+    els.resetBtn.addEventListener('click', () => {
+      els.sellPrice.value = '';
+      els.mangaCost.value = '';
+      els.jpShip.value = '';
+      els.cnShip.value = '';
+      els.intlShip.value = '';
+      els.itemName.value = '';
+      updateUI();
+      showToast('已清空输入');
+    });
+
+    els.saveBtn.addEventListener('click', () => {
+      const d = getCalcData();
+      if (d.sellPrice === 0 && d.totalCost === 0) {
+        showToast('请先输入金额');
+        return;
+      }
+      const records = loadRecords();
+      const now = new Date();
+      const defaultName = `漫画单 ${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      records.unshift({
+        id: Date.now(),
+        name: els.itemName.value.trim() || defaultName,
+        ...d
+      });
+      saveRecords(records);
+      renderHistory();
+      showToast('已记入本地账本');
+    });
+
+    els.copyBtn.addEventListener('click', () => {
+      const d = getCalcData();
+      const title = els.itemName.value.trim() ? `【${els.itemName.value.trim()}】\n` : '';
+      const text = `${title}闲鱼售价：¥${fmt(d.sellPrice)}\n漫画金额：¥${fmt(d.mangaCny)}\n日本国内运费：¥${fmt(d.jpShipCny)}\n国内邮费：¥${fmt(d.cnShip)}${d.intlShip > 0 ? `\n国际运费/杂费：¥${fmt(d.intlShip)}` : ''}\n闲鱼手续费(0.6%)：¥${fmt(d.xianyuFee)}\n----------\n预计净利润：¥${fmt(d.netProfit)}（利润率 ${d.margin.toFixed(1)}%）`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('已复制算账明细'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('已复制算账明细');
+      }
+    });
+
+    els.historyList.addEventListener('click', (e) => {
+      if (e.target.classList.contains('h-del')) {
+        const id = Number(e.target.dataset.id);
+        const records = loadRecords().filter(r => r.id !== id);
+        saveRecords(records);
+        renderHistory();
+        showToast('已删除');
+      }
+    });
+
+    els.clearHistoryBtn.addEventListener('click', () => {
+      if (!loadRecords().length) return;
+      if (confirm('确定清空所有已保存的账单记录吗？')) {
+        saveRecords([]);
+        renderHistory();
+        showToast('账本已清空');
+      }
+    });
+
+    updateUI();
+    renderHistory();
+  </script>
+</body>
+</html>
